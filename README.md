@@ -36,6 +36,8 @@ Click **Commit changes**. The page updates in a minute or two.
 ## Other settings in config.js
 
 - `showStandards: true` shows standard codes like GA2.2 next to each part.
+- `showHypotheticalScore: false` hides the estimated score (the average of the ratings, out of 4). Goes beyond is 4, Meets it is 3, Almost there is 2, and Not yet is 1.
+- `missingCountsAsZero: true` counts parts marked "Not on the board" as 0 instead of leaving them out of the average.
 - `colorSquares: false` turns off the colored squares in the comment (use this if they show up as empty boxes on your computers).
 - `defaultLanguage: "es"` opens in Spanish unless the link says otherwise.
 - `title`, `titleEs`, and `mark` change the heading and the letter in the maroon tile.

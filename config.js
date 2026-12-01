@@ -18,6 +18,20 @@ window.PEER_CONFIG = {
   // Show standard codes (like GA2.2) next to each part of the rubric?
   showStandards: false,
 
+  // Put a color square before each part in the comment (blue, green,
+  // yellow, red, gray)? Turn off if the squares do not show on your
+  // computers.
+  colorSquares: true,
+
+  // Show a "hypothetical score" (the average of the ratings, out of 4)?
+  // Goes beyond = 4, Meets it = 3, Almost there = 2, Not yet = 1.
+  // It is labeled as an estimate, not a grade.
+  showHypotheticalScore: true,
+
+  // Parts marked "Not on the board": left out of the average (false),
+  // or counted as 0 (true)?
+  missingCountsAsZero: false,
+
   // One entry per project. If you list more than one, students get a menu.
   // Link straight to one with  ?rubric=dwm  and Spanish with  &lang=es
   //

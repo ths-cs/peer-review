@@ -79,6 +79,9 @@ button{font:inherit;cursor:pointer;}
 .lvlist b{color:var(--c);}
 @media (max-width:560px){.lvlist div{grid-template-columns:1fr;gap:0;}}
 /* output */
+.scorebox{display:flex;gap:14px;align-items:center;background:var(--brand-soft);border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:.92rem;}
+.scorebox[hidden]{display:none;}
+.scorebox .big{font:700 2rem/1 "Bricolage Grotesque",sans-serif;color:var(--brand);white-space:nowrap;}
 .out{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .92rem/1.55 "IBM Plex Sans",sans-serif;background:var(--surface-2);border-left:6px solid var(--oc,var(--brand));border-radius:8px;padding:12px 14px;margin:0 0 12px;min-height:80px;}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .btn{padding:12px 18px;border-radius:8px;border:1.5px solid var(--brand);background:var(--brand);color:var(--brand-ink);font-weight:600;}
@@ -141,6 +144,7 @@ button{font:inherit;cursor:pointer;}
 
   <section class="panel" aria-label="Your comment">
     <h2 id="outTitle"></h2>
+    <div class="scorebox" id="scoreBox" hidden><span class="big" id="scoreBig"></span><span id="scoreTxt"></span></div>
     <pre class="out" id="out"></pre>
     <div class="actions">
       <button class="btn" id="copy" type="button"></button>
@@ -162,7 +166,7 @@ button{font:inherit;cursor:pointer;}
 
 <script src="config.js"></script>
 <script>
-const CFG=Object.assign({title:"Peer Review",titleEs:"Revisión entre compañeros",mark:"T",defaultLanguage:"en",showStandards:false,colorSquares:true,rubrics:[]},window.PEER_CONFIG||{});
+const CFG=Object.assign({title:"Peer Review",titleEs:"Revisión entre compañeros",mark:"T",defaultLanguage:"en",showStandards:false,colorSquares:true,showHypotheticalScore:true,missingCountsAsZero:false,rubrics:[]},window.PEER_CONFIG||{});
 const $=id=>document.getElementById(id);
 
 const I18N={
@@ -186,7 +190,9 @@ const I18N={
     imgCopied:"Image copied. Now paste it onto your partner’s board.",
     imgFallback:"Your browser would not copy the image. Right-click (or press and hold) the picture and choose Copy image.",
     imgSaved:"Saved. If nothing downloaded, right-click (or press and hold) the picture to save it.",
-    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW", ratingW:"RATING", evW:"EVIDENCE",
+    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW", ratingW:"RATING", evW:"EVIDENCE", scoreW:"HYPOTHETICAL SCORE",
+    scoreMsg:(a,n,m)=>"Hypothetical score: "+a+" out of 4 (average of "+n+" of "+m+" parts). It is an estimate from your ratings, not a grade.",
+    scoreMiss:"Parts marked “Not on the board” are not counted.",
     loadErr:"The rubric could not be loaded. Tell your teacher."
   },
   es:{
@@ -209,7 +215,9 @@ const I18N={
     imgCopied:"Imagen copiada. Ahora pégala en el tablero de tu compañero.",
     imgFallback:"Tu navegador no pudo copiar la imagen. Haz clic derecho (o mantén presionada) la imagen y elige Copiar imagen.",
     imgSaved:"Guardada. Si no se descargó nada, haz clic derecho (o mantén presionada) la imagen para guardarla.",
-    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR", ratingW:"VALORACIÓN", evW:"EVIDENCIA",
+    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR", ratingW:"VALORACIÓN", evW:"EVIDENCIA", scoreW:"PUNTAJE HIPOTÉTICO",
+    scoreMsg:(a,n,m)=>"Puntaje hipotético: "+a+" de 4 (promedio de "+n+" de "+m+" partes). Es un cálculo aproximado según tus valoraciones, no una calificación.",
+    scoreMiss:"Las partes marcadas “No está en el tablero” no se cuentan.",
     loadErr:"No se pudo cargar la rúbrica. Díselo a tu maestro."
   }
 };
@@ -363,6 +371,24 @@ function paint(i){
   card.style.setProperty("--lc", st[i].r>=0?"var("+RCOL[st[i].r]+")":"var(--line)");
 }
 const MARKS=["🟦","🟩","🟨","🟥","⬜"];
+function scoreInfo(){
+  if(CFG.showHypotheticalScore===false) return null;
+  let sum=0,n=0,miss=0;
+  st.forEach(s=>{
+    if(s.r<0) return;
+    if(s.r===4){ miss++; if(CFG.missingCountsAsZero) n++; return; }
+    sum+=4-s.r; n++;
+  });
+  return n?{avg:(Math.round(sum/n*10)/10).toFixed(1),n,miss}:null;
+}
+function renderScore(){
+  const info=scoreInfo(), box=$("scoreBox");
+  if(!info){ box.hidden=true; return; }
+  const l=L(), m=st.length;
+  $("scoreBig").textContent=info.avg+" / 4";
+  $("scoreTxt").textContent=l.scoreMsg(info.avg,info.n,m)+((info.miss&&!CFG.missingCountsAsZero)?" "+l.scoreMiss:"");
+  box.hidden=false;
+}
 function dateStr(){
   return new Date().toLocaleDateString(lang==="es"?"es-US":"en-US",lang==="es"?{day:"numeric",month:"short"}:{month:"short",day:"numeric"});
 }
@@ -381,6 +407,7 @@ function commentText(){
     blocks.push(lines.join("\n"));
   });
   const tail=[];
+  const sc=scoreInfo(); if(sc) tail.push(l.scoreW+": "+sc.avg+" / 4");
   const glow=$("glow").value.trim(), grow=$("grow").value.trim();
   if(glow) tail.push(l.glowW+": "+glow);
   if(grow) tail.push(l.growW+": "+grow);
@@ -395,6 +422,7 @@ function renderOut(){
   const l=L(), n=st.filter(s=>s.r>=0).length, m=st.length;
   const any=n||$("glow").value.trim()||$("grow").value.trim();
   $("out").textContent=any?commentText():l.empty;
+  renderScore();
   const lo=lowestIdx(); $("out").style.setProperty("--oc",lo>=0?"var("+RCOL[lo]+")":"var(--brand)");
   $("prog").textContent=m?l.prog(n,m):"";
   $("warn").hidden=true;
@@ -407,7 +435,7 @@ async function commentCanvas(){
   try{ await Promise.all([document.fonts.load('400 26px "IBM Plex Sans"'),document.fonts.load('600 26px "IBM Plex Sans"'),document.fonts.load('700 26px "IBM Plex Sans"')]); }catch(e){}
   const l=L(), rub=RUBS[cur];
   const fam='"IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif';
-  const W=1000, pad=36, bar=16, scale=2, x0=bar+pad, labW=220, valX=x0+labW, valMax=W-pad-valX, headX=x0+34, headMax=W-pad-headX, maxW=W-pad-x0;
+  const W=1000, pad=36, bar=16, scale=2, x0=bar+pad, labW=280, valX=x0+labW, valMax=W-pad-valX, headX=x0+34, headMax=W-pad-headX, maxW=W-pad-x0;
   const titleFont='700 32px '+fam, headFont='600 30px '+fam, valFont='400 26px '+fam, labFont='600 20px '+fam, sigFont='400 22px '+fam;
   const mctx=document.createElement("canvas").getContext("2d");
   const wrap=(text,font,max)=>{
@@ -450,6 +478,7 @@ async function commentCanvas(){
     const tx=s.t.trim(); if(tx && !STARTERS.includes(tx)) row(l.evW,tx);
     y+=14;
   });
+  const sc=scoreInfo(); if(sc) row(l.scoreW,sc.avg+" / 4");
   const glow=$("glow").value.trim(), grow=$("grow").value.trim();
   if(glow) row(l.glowW,glow);
   if(grow) row(l.growW,grow);
