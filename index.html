@@ -66,6 +66,7 @@ button{font:inherit;cursor:pointer;}
 .target b{display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin-bottom:2px;}
 .seg{display:flex;flex-wrap:wrap;gap:6px;}
 .seg button{flex:1 1 auto;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;}
+.seg button .sq{font-size:1.05rem;line-height:1;}
 .seg button .dot{width:10px;height:10px;border-radius:50%;background:var(--c);}
 .seg button[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--c);}
 .crit textarea{margin-top:12px;}
@@ -332,7 +333,9 @@ function buildCriteria(){
     const seg=el("div","seg"); seg.setAttribute("role","group"); seg.setAttribute("aria-label",c.name);
     l.rate.forEach((name,k)=>{
       const b=el("button"); b.type="button"; b.style.setProperty("--c","var("+RCOL[k]+")");
-      b.innerHTML='<span class="dot"></span><span></span>'; b.lastChild.textContent=name;
+      if(CFG.colorSquares!==false){ b.innerHTML='<span class="sq"></span><span></span>'; b.firstChild.textContent=MARKS[k]; }
+      else b.innerHTML='<span class="dot"></span><span></span>';
+      b.lastChild.textContent=name;
       b.setAttribute("aria-pressed",String(st[i].r===k));
       b.onclick=()=>{ st[i].r=(st[i].r===k?-1:k); paint(i); renderOut(); };
       seg.appendChild(b);
