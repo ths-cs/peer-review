@@ -190,7 +190,7 @@ const I18N={
     imgCopied:"Image copied. Now paste it onto your partner’s board.",
     imgFallback:"Your browser would not copy the image. Right-click (or press and hold) the picture and choose Copy image.",
     imgSaved:"Saved. If nothing downloaded, right-click (or press and hold) the picture to save it.",
-    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW", ratingW:"RATING", evW:"EVIDENCE", scoreW:"HYPOTHETICAL SCORE",
+    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW", ratingW:"RATING", evW:"EVIDENCE", scoreW:"HYPOTHETICAL SCORE", scoreHead:"Hypothetical score",
     scoreMsg:(a,n,m)=>"Hypothetical score: "+a+" out of 4 (average of "+n+" of "+m+" parts). It is an estimate from your ratings, not a grade.",
     scoreMiss:"Parts marked “Not on the board” are not counted.",
     loadErr:"The rubric could not be loaded. Tell your teacher."
@@ -215,7 +215,7 @@ const I18N={
     imgCopied:"Imagen copiada. Ahora pégala en el tablero de tu compañero.",
     imgFallback:"Tu navegador no pudo copiar la imagen. Haz clic derecho (o mantén presionada) la imagen y elige Copiar imagen.",
     imgSaved:"Guardada. Si no se descargó nada, haz clic derecho (o mantén presionada) la imagen para guardarla.",
-    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR", ratingW:"VALORACIÓN", evW:"EVIDENCIA", scoreW:"PUNTAJE HIPOTÉTICO",
+    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR", ratingW:"VALORACIÓN", evW:"EVIDENCIA", scoreW:"PUNTAJE HIPOTÉTICO", scoreHead:"Puntaje hipotético",
     scoreMsg:(a,n,m)=>"Puntaje hipotético: "+a+" de 4 (promedio de "+n+" de "+m+" partes). Es un cálculo aproximado según tus valoraciones, no una calificación.",
     scoreMiss:"Las partes marcadas “No está en el tablero” no se cuentan.",
     loadErr:"No se pudo cargar la rúbrica. Díselo a tu maestro."
@@ -478,7 +478,14 @@ async function commentCanvas(){
     const tx=s.t.trim(); if(tx && !STARTERS.includes(tx)) row(l.evW,tx);
     y+=14;
   });
-  const sc=scoreInfo(); if(sc) row(l.scoreW,sc.avg+" / 4");
+  const sc=scoreInfo();
+  if(sc){
+    const lvl=Math.min(4,Math.max(1,Math.round(parseFloat(sc.avg))));
+    rect(x0,y+6,22,22,RHEX[4-lvl]);
+    const sl=wrap(l.scoreHead+": "+sc.avg+" / 4",headFont,headMax);
+    sl.forEach((ln,k)=>text(ln,headX,y+28+k*38,headFont,"#1d1d20"));
+    y+=sl.length*38+22;
+  }
   const glow=$("glow").value.trim(), grow=$("grow").value.trim();
   if(glow) row(l.glowW,glow);
   if(grow) row(l.growW,grow);
