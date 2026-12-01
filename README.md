@@ -36,6 +36,7 @@ Click **Commit changes**. The page updates in a minute or two.
 ## Other settings in config.js
 
 - `showStandards: true` shows standard codes like GA2.2 next to each part.
+- `colorSquares: false` turns off the colored squares in the comment (use this if they show up as empty boxes on your computers).
 - `defaultLanguage: "es"` opens in Spanish unless the link says otherwise.
 - `title`, `titleEs`, and `mark` change the heading and the letter in the maroon tile.
 
@@ -43,4 +44,5 @@ Click **Commit changes**. The page updates in a minute or two.
 
 - Because the repository is public, so is the rubric text. Do not put student names, passwords, or private links in config.js.
 - Students on shared lab computers: the page keeps nothing after it closes. It warns them if they try to leave with work in progress.
+- Students can also **Copy as image** or **Save image**. The image is a picture of the comment, so it goes onto the board as a picture next to the work. It can't be edited once pasted.
 - Copying to the clipboard works on the GitHub Pages link (it uses https). If a browser blocks it, students see a message and can select the text and copy by hand.

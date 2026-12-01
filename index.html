@@ -79,7 +79,7 @@ button{font:inherit;cursor:pointer;}
 .lvlist b{color:var(--c);}
 @media (max-width:560px){.lvlist div{grid-template-columns:1fr;gap:0;}}
 /* output */
-.out{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .92rem/1.55 "IBM Plex Sans",sans-serif;background:var(--surface-2);border-left:6px solid var(--brand);border-radius:8px;padding:12px 14px;margin:0 0 12px;min-height:80px;}
+.out{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .92rem/1.55 "IBM Plex Sans",sans-serif;background:var(--surface-2);border-left:6px solid var(--oc,var(--brand));border-radius:8px;padding:12px 14px;margin:0 0 12px;min-height:80px;}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .btn{padding:12px 18px;border-radius:8px;border:1.5px solid var(--brand);background:var(--brand);color:var(--brand-ink);font-weight:600;}
 .btn.quiet{border-color:var(--line);color:var(--ink);background:var(--surface);}
@@ -87,6 +87,8 @@ button{font:inherit;cursor:pointer;}
 .count{color:var(--ink-2);font-size:.88rem;}
 .msg{margin-top:12px;padding:9px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn-ink);font-size:.9rem;}
 .msg[hidden]{display:none;}
+.imgprev{margin-top:14px;}
+.imgprev img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:8px;}
 .foot{color:var(--ink-2);font-size:.82rem;margin-top:10px;}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:90vw;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s;text-align:center;}
 .toast.on{opacity:1;}
@@ -142,11 +144,17 @@ button{font:inherit;cursor:pointer;}
     <pre class="out" id="out"></pre>
     <div class="actions">
       <button class="btn" id="copy" type="button"></button>
+      <button class="btn quiet" id="copyImg" type="button"></button>
+      <button class="btn quiet" id="saveImg" type="button"></button>
       <button class="btn quiet" id="reset" type="button"></button>
       <span class="count" id="prog"></span>
     </div>
     <p class="hint" id="howto"></p>
     <div class="msg" id="warn" role="status" hidden></div>
+    <div class="imgprev" id="imgPrev" hidden>
+      <p class="hint"></p>
+      <img alt="">
+    </div>
     <p class="foot" id="foot"></p>
   </section>
 </div>
@@ -154,7 +162,7 @@ button{font:inherit;cursor:pointer;}
 
 <script src="config.js"></script>
 <script>
-const CFG=Object.assign({title:"Peer Review",titleEs:"Revisión entre compañeros",mark:"T",defaultLanguage:"en",showStandards:false,rubrics:[]},window.PEER_CONFIG||{});
+const CFG=Object.assign({title:"Peer Review",titleEs:"Revisión entre compañeros",mark:"T",defaultLanguage:"en",showStandards:false,colorSquares:true,rubrics:[]},window.PEER_CONFIG||{});
 const $=id=>document.getElementById(id);
 
 const I18N={
@@ -174,7 +182,11 @@ const I18N={
     blocked:"Copying was blocked. Select the text above and copy it by hand.",
     foot:"Nothing you type here is saved or sent anywhere. Copy your comment before you close this page.",
     empty:"Your comment will show up here as you work.",
-    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW",
+    copyImg:"Copy as image", saveImg:"Save image",
+    imgCopied:"Image copied. Now paste it onto your partner’s board.",
+    imgFallback:"Your browser would not copy the image. Right-click (or press and hold) the picture and choose Copy image.",
+    imgSaved:"Saved. If nothing downloaded, right-click (or press and hold) the picture to save it.",
+    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW", ratingW:"RATING", evW:"EVIDENCE",
     loadErr:"The rubric could not be loaded. Tell your teacher."
   },
   es:{
@@ -193,7 +205,11 @@ const I18N={
     blocked:"No se pudo copiar. Selecciona el texto de arriba y cópialo a mano.",
     foot:"Nada de lo que escribes aquí se guarda ni se envía a ningún lado. Copia tu comentario antes de cerrar esta página.",
     empty:"Tu comentario aparecerá aquí mientras trabajas.",
-    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR",
+    copyImg:"Copiar como imagen", saveImg:"Guardar imagen",
+    imgCopied:"Imagen copiada. Ahora pégala en el tablero de tu compañero.",
+    imgFallback:"Tu navegador no pudo copiar la imagen. Haz clic derecho (o mantén presionada) la imagen y elige Copiar imagen.",
+    imgSaved:"Guardada. Si no se descargó nada, haz clic derecho (o mantén presionada) la imagen para guardarla.",
+    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR", ratingW:"VALORACIÓN", evW:"EVIDENCIA",
     loadErr:"No se pudo cargar la rúbrica. Díselo a tu maestro."
   }
 };
@@ -282,6 +298,7 @@ function applyStatic(){
   $("projLbl").textContent=l.proj; $("meLbl").textContent=l.me; $("youLbl").textContent=l.you;
   $("glowLbl").textContent=l.glow; $("growLbl").textContent=l.grow;
   $("outTitle").textContent=l.outTitle; $("copy").textContent=l.copy;
+  $("copyImg").textContent=l.copyImg; $("saveImg").textContent=l.saveImg;
   $("reset").textContent=resetArmed?l.resetSure:l.reset;
   $("howto").textContent=l.howto; $("foot").textContent=l.foot;
   $("langEn").setAttribute("aria-pressed",String(lang==="en"));
@@ -345,33 +362,145 @@ function paint(i){
   btns.forEach((b,k)=>b.setAttribute("aria-pressed",String(st[i].r===k)));
   card.style.setProperty("--lc", st[i].r>=0?"var("+RCOL[st[i].r]+")":"var(--line)");
 }
+const MARKS=["🟦","🟩","🟨","🟥","⬜"];
+function dateStr(){
+  return new Date().toLocaleDateString(lang==="es"?"es-US":"en-US",lang==="es"?{day:"numeric",month:"short"}:{month:"short",day:"numeric"});
+}
 function commentText(){
   const l=L(), r=RUBS[cur]; if(!r) return "";
-  const lines=[];
-  lines.push(l.head+" · "+(lang==="es"?r.nameEs:r.name));
-  const me=$("me").value.trim(), you=$("you").value.trim();
-  const who=[]; if(me) who.push(l.from+": "+me); if(you) who.push(l.forWho+": "+you);
-  if(who.length) lines.push(who.join("   "));
+  const head=[l.head+" · "+(lang==="es"?r.nameEs:r.name)];
+  const you=$("you").value.trim();
+  if(you) head.push(l.forWho+": "+you);
   const blocks=[];
   criteria().forEach((c,i)=>{
     const s=st[i]; if(s.r<0) return;
-    let b=((CFG.showStandards&&c.std)?c.std+" · ":"")+c.name+": "+l.rate[s.r];
+    const mk=CFG.colorSquares!==false?MARKS[s.r]+" ":"";
+    const lines=[mk+((CFG.showStandards&&c.std)?c.std+" · ":"")+c.name, l.ratingW+": "+l.rate[s.r]];
     const tx=s.t.trim();
-    if(tx && !STARTERS.includes(tx)) b+="\n"+tx;
-    blocks.push(b);
+    if(tx && !STARTERS.includes(tx)) lines.push(l.evW+": "+tx);
+    blocks.push(lines.join("\n"));
   });
+  const tail=[];
   const glow=$("glow").value.trim(), grow=$("grow").value.trim();
-  if(glow) blocks.push(l.glowW+": "+glow);
-  if(grow) blocks.push(l.growW+": "+grow);
-  return lines.join("\n")+(blocks.length?"\n\n"+blocks.join("\n\n"):"");
+  if(glow) tail.push(l.glowW+": "+glow);
+  if(grow) tail.push(l.growW+": "+grow);
+  const me=$("me").value.trim();
+  tail.push("— "+(me?me+", ":"")+dateStr());
+  let t=head.join("\n");
+  if(blocks.length) t+="\n\n"+blocks.join("\n\n");
+  return t+"\n\n"+tail.join("\n");
 }
+function lowestIdx(){ let m=-1; st.forEach(s=>{ if(s.r>m) m=s.r; }); return m; }
 function renderOut(){
   const l=L(), n=st.filter(s=>s.r>=0).length, m=st.length;
   const any=n||$("glow").value.trim()||$("grow").value.trim();
   $("out").textContent=any?commentText():l.empty;
+  const lo=lowestIdx(); $("out").style.setProperty("--oc",lo>=0?"var("+RCOL[lo]+")":"var(--brand)");
   $("prog").textContent=m?l.prog(n,m):"";
   $("warn").hidden=true;
+  $("imgPrev").hidden=true;
 }
+
+/* ---------- comment as an image ---------- */
+const RHEX=["#2b5c93","#2a7a4b","#a86a00","#b3261e","#6b6b73"];
+async function commentCanvas(){
+  try{ await Promise.all([document.fonts.load('400 26px "IBM Plex Sans"'),document.fonts.load('600 26px "IBM Plex Sans"'),document.fonts.load('700 26px "IBM Plex Sans"')]); }catch(e){}
+  const l=L(), rub=RUBS[cur];
+  const fam='"IBM Plex Sans",system-ui,"Segoe UI",Arial,sans-serif';
+  const W=1000, pad=36, bar=16, scale=2, x0=bar+pad, labW=220, valX=x0+labW, valMax=W-pad-valX, headX=x0+34, headMax=W-pad-headX, maxW=W-pad-x0;
+  const titleFont='700 32px '+fam, headFont='600 30px '+fam, valFont='400 26px '+fam, labFont='600 20px '+fam, sigFont='400 22px '+fam;
+  const mctx=document.createElement("canvas").getContext("2d");
+  const wrap=(text,font,max)=>{
+    mctx.font=font; const out=[];
+    String(text).split("\n").forEach(par=>{
+      let line="";
+      par.split(/\s+/).filter(Boolean).forEach(w=>{
+        const t=line?line+" "+w:w;
+        if(line && mctx.measureText(t).width>max){ out.push(line); line=w; } else line=t;
+      });
+      out.push(line);
+    });
+    return out;
+  };
+  const ops=[]; let y=pad;
+  const text=(s,x,yy,font,fill)=>ops.push({t:"text",s,x,y:yy,font,fill});
+  const rect=(x,yy,w,hh,fill)=>ops.push({t:"rect",x,y:yy,w,h:hh,fill});
+  function para(str,font,size,lh,x,max,fill){
+    const ls=wrap(str||"",font,max);
+    ls.forEach((ln,i)=>text(ln,x,y+size+i*lh,font,fill));
+    y+=ls.length*lh;
+  }
+  function row(k,v){
+    const ls=wrap(v,valFont,valMax);
+    text(k,x0,y+26,labFont,"#55555c");
+    ls.forEach((ln,i)=>text(ln,valX,y+26+i*36,valFont,"#1d1d20"));
+    y+=ls.length*36+12;
+  }
+  para(l.head+" · "+(lang==="es"?rub.nameEs:rub.name),titleFont,32,40,x0,maxW,"#822336");
+  const you=$("you").value.trim();
+  if(you) para(l.forWho+": "+you,valFont,26,34,x0,maxW,"#55555c");
+  y+=14;
+  criteria().forEach((c,i)=>{
+    const s=st[i]; if(s.r<0) return;
+    rect(x0,y+6,22,22,RHEX[s.r]);
+    const hl=wrap(((CFG.showStandards&&c.std)?c.std+" · ":"")+c.name,headFont,headMax);
+    hl.forEach((ln,k)=>text(ln,headX,y+28+k*38,headFont,"#1d1d20"));
+    y+=hl.length*38+8;
+    row(l.ratingW,l.rate[s.r]);
+    const tx=s.t.trim(); if(tx && !STARTERS.includes(tx)) row(l.evW,tx);
+    y+=14;
+  });
+  const glow=$("glow").value.trim(), grow=$("grow").value.trim();
+  if(glow) row(l.glowW,glow);
+  if(grow) row(l.growW,grow);
+  const me=$("me").value.trim();
+  y+=6; para("— "+(me?me+", ":"")+dateStr(),sigFont,22,30,x0,maxW,"#55555c");
+  const H=Math.ceil(y+pad);
+  const c=document.createElement("canvas"); c.width=W*scale; c.height=H*scale;
+  const g=c.getContext("2d"); g.scale(scale,scale);
+  g.fillStyle="#ffffff"; g.fillRect(0,0,W,H);
+  g.strokeStyle="#d1d3d4"; g.lineWidth=2; g.strokeRect(1,1,W-2,H-2);
+  const lo=lowestIdx(); g.fillStyle=lo>=0?RHEX[lo]:"#822336"; g.fillRect(0,0,bar,H);
+  g.textBaseline="alphabetic"; g.textAlign="left";
+  ops.forEach(o=>{
+    g.fillStyle=o.fill;
+    if(o.t==="rect") g.fillRect(o.x,o.y,o.w,o.h);
+    else { g.font=o.font; g.fillText(o.s,o.x,o.y); }
+  });
+  return c;
+}
+function imgBlob(){ return commentCanvas().then(c=>new Promise(res=>c.toBlob(res,"image/png"))); }
+function showImg(blob,msg){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const box=$("imgPrev"); box.hidden=false;
+    box.querySelector("img").src=fr.result; box.querySelector("p").textContent=msg;
+    box.scrollIntoView({block:"nearest"});
+  };
+  fr.readAsDataURL(blob);
+}
+function needRating(){
+  if(st.some(s=>s.r>=0)) return false;
+  const w=$("warn"); w.hidden=false; w.textContent=L().none; return true;
+}
+$("copyImg").onclick=async()=>{
+  if(needRating()) return;
+  const l=L();
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"image/png":imgBlob()})]);
+    say(l.imgCopied);
+  }catch(e){ showImg(await imgBlob(),l.imgFallback); }
+};
+$("saveImg").onclick=async()=>{
+  if(needRating()) return;
+  const l=L(), blob=await imgBlob();
+  const name=((lang==="es"?RUBS[cur].nameEs:RUBS[cur].name)||"peer-review").replace(/[^\p{L}\p{N}-]+/gu,"_").replace(/^_+|_+$/g,"");
+  try{
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Peer_review_"+name+".png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){}
+  showImg(blob,l.imgSaved);
+};
 
 /* ---------- actions ---------- */
 const toast=$("toast"); let tt;
