@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Peer Review</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f4f4f5; --surface:#ffffff; --surface-2:#ececee; --ink:#1d1d20; --ink-2:#55555c; --line:#d1d3d4;
+  --brand:#822336; --brand-ink:#ffffff; --brand-soft:#f3e3e7;
+  --l4:#2b5c93; --l3:#2a7a4b; --l2:#a86a00; --l1:#b3261e; --lIE:#6b6b73;
+  --warn-bg:#fff3d6; --warn-ink:#6a4700;
+  --radius:10px;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16161a; --surface:#222227; --surface-2:#2d2d33; --ink:#f1f1f3; --ink-2:#b4b4bc; --line:#3d3d45;
+    --brand:#d9667e; --brand-ink:#1a0a0f; --brand-soft:#3a1f27;
+    --l4:#7fb2ea; --l3:#6fcb94; --l2:#e8b04d; --l1:#f08a82; --lIE:#a0a0aa;
+    --warn-bg:#3b3014; --warn-ink:#f1d18a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16161a; --surface:#222227; --surface-2:#2d2d33; --ink:#f1f1f3; --ink-2:#b4b4bc; --line:#3d3d45;
+  --brand:#d9667e; --brand-ink:#1a0a0f; --brand-soft:#3a1f27;
+  --l4:#7fb2ea; --l3:#6fcb94; --l2:#e8b04d; --l1:#f08a82; --lIE:#a0a0aa;
+  --warn-bg:#3b3014; --warn-ink:#f1d18a;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit;}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+h1,h2,h3{font-family:"Bricolage Grotesque","IBM Plex Sans",system-ui,sans-serif;margin:0;line-height:1.15;}
+.wrap{max-width:780px;margin:0 auto;padding:22px 16px 60px;}
+header.top{display:flex;gap:14px;align-items:center;margin-bottom:18px;flex-wrap:wrap;}
+.mark{flex:none;width:44px;height:44px;border-radius:8px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font:700 26px/1 "Bricolage Grotesque",sans-serif;}
+header.top h1{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:700;flex:1 1 200px;}
+.lang{display:flex;gap:6px;}
+.lang button{padding:7px 12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font:inherit;font-weight:600;cursor:pointer;}
+.lang button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+.panel > h2{font-size:1.2rem;margin-bottom:10px;}
+.intro{margin:0 0 14px;color:var(--ink-2);}
+.field{margin-bottom:14px;}
+.field:last-child{margin-bottom:0;}
+.lbl{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px;}
+.hint{color:var(--ink-2);font-size:.85rem;margin:4px 0 0;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:560px){.row2{grid-template-columns:1fr;}}
+textarea,input[type=text],select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;}
+textarea{min-height:84px;resize:vertical;}
+textarea:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px;}
+button{font:inherit;cursor:pointer;}
+/* criteria */
+.crit{border:1.5px solid var(--line);border-left:6px solid var(--lc,var(--line));border-radius:8px;padding:14px 16px;margin-bottom:14px;background:var(--surface);}
+.chead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
+.chead h3{font-size:1.15rem;}
+.tag{font:600 .75rem/1 "IBM Plex Sans",sans-serif;background:var(--brand-soft);color:var(--brand);padding:4px 7px;border-radius:5px;}
+.target{background:var(--surface-2);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:.98rem;}
+.target b{display:block;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin-bottom:2px;}
+.seg{display:flex;flex-wrap:wrap;gap:6px;}
+.seg button{flex:1 1 auto;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;}
+.seg button .dot{width:10px;height:10px;border-radius:50%;background:var(--c);}
+.seg button[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--c);}
+.crit textarea{margin-top:12px;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chip{padding:5px 10px;border:1px dashed var(--ink-2);background:transparent;color:var(--ink);border-radius:999px;font-size:.85rem;}
+.chip:hover{background:var(--surface-2);}
+.crit details{margin-top:10px;}
+.crit summary{cursor:pointer;color:var(--ink-2);font-size:.88rem;}
+.lvlist{display:grid;gap:6px;margin-top:8px;font-size:.9rem;}
+.lvlist div{display:grid;grid-template-columns:120px 1fr;gap:10px;}
+.lvlist b{color:var(--c);}
+@media (max-width:560px){.lvlist div{grid-template-columns:1fr;gap:0;}}
+/* output */
+.out{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .92rem/1.55 "IBM Plex Sans",sans-serif;background:var(--surface-2);border-left:6px solid var(--brand);border-radius:8px;padding:12px 14px;margin:0 0 12px;min-height:80px;}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.btn{padding:12px 18px;border-radius:8px;border:1.5px solid var(--brand);background:var(--brand);color:var(--brand-ink);font-weight:600;}
+.btn.quiet{border-color:var(--line);color:var(--ink);background:var(--surface);}
+.btn:hover{filter:brightness(1.07);}
+.count{color:var(--ink-2);font-size:.88rem;}
+.msg{margin-top:12px;padding:9px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn-ink);font-size:.9rem;}
+.msg[hidden]{display:none;}
+.foot{color:var(--ink-2);font-size:.82rem;margin-top:10px;}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:90vw;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s;text-align:center;}
+.toast.on{opacity:1;}
+@media (prefers-reduced-motion:reduce){.toast{transition:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="mark" id="mark" aria-hidden="true">T</div>
+    <h1 id="title">Peer Review</h1>
+    <div class="lang" role="group" aria-label="Language / Idioma">
+      <button type="button" id="langEn" aria-pressed="true">English</button>
+      <button type="button" id="langEs" aria-pressed="false">Español</button>
+    </div>
+  </header>
+
+  <div class="msg" id="loadErr" role="alert" hidden></div>
+
+  <section class="panel" aria-label="Setup">
+    <p class="intro" id="intro"></p>
+    <div class="field" id="projField" hidden>
+      <label class="lbl" for="proj" id="projLbl"></label>
+      <select id="proj"></select>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label class="lbl" for="me" id="meLbl"></label>
+        <input type="text" id="me" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="lbl" for="you" id="youLbl"></label>
+        <input type="text" id="you" autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <div id="criteria"></div>
+
+  <section class="panel" aria-label="Glow and grow">
+    <div class="field">
+      <label class="lbl" for="glow" id="glowLbl"></label>
+      <textarea id="glow"></textarea>
+    </div>
+    <div class="field">
+      <label class="lbl" for="grow" id="growLbl"></label>
+      <textarea id="grow"></textarea>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Your comment">
+    <h2 id="outTitle"></h2>
+    <pre class="out" id="out"></pre>
+    <div class="actions">
+      <button class="btn" id="copy" type="button"></button>
+      <button class="btn quiet" id="reset" type="button"></button>
+      <span class="count" id="prog"></span>
+    </div>
+    <p class="hint" id="howto"></p>
+    <div class="msg" id="warn" role="status" hidden></div>
+    <p class="foot" id="foot"></p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+const CFG=Object.assign({title:"Peer Review",titleEs:"Revisión entre compañeros",mark:"T",defaultLanguage:"en",showStandards:false,rubrics:[]},window.PEER_CONFIG||{});
+const $=id=>document.getElementById(id);
+
+const I18N={
+  en:{
+    intro:"Look at your partner’s Firefly board. For each part of the rubric, choose how close the work is to the target, then write what you see.",
+    proj:"Project", me:"Your name", you:"Whose board are you reviewing?",
+    target:"The target", seeLevels:"See all levels",
+    rate:["Goes beyond","Meets it","Almost there","Not yet","Not on the board"],
+    evLbl:"What I see (point to something specific)",
+    starters:["I can see…","This works well because…","To make it stronger, try…"],
+    glow:"GLOW: one thing that is working really well", grow:"GROW: the most helpful thing to change next",
+    outTitle:"Your comment", copy:"Copy comment", reset:"Start over", resetSure:"Click again to erase everything",
+    prog:(n,m)=>n+" of "+m+" parts reviewed",
+    howto:"When you copy it, add a comment on your partner’s board and paste it there (Ctrl+V).",
+    copied:"Comment copied. Now paste it into a comment on your partner’s board.",
+    none:"Choose a rating for at least one part first.",
+    blocked:"Copying was blocked. Select the text above and copy it by hand.",
+    foot:"Nothing you type here is saved or sent anywhere. Copy your comment before you close this page.",
+    empty:"Your comment will show up here as you work.",
+    head:"PEER REVIEW", from:"From", forWho:"For", glowW:"GLOW", growW:"GROW",
+    loadErr:"The rubric could not be loaded. Tell your teacher."
+  },
+  es:{
+    intro:"Mira el tablero de Firefly de tu compañero o compañera. Para cada parte de la rúbrica, elige qué tan cerca está el trabajo de la meta y escribe lo que ves.",
+    proj:"Proyecto", me:"Tu nombre", you:"¿De quién es el tablero que revisas?",
+    target:"La meta", seeLevels:"Ver todos los niveles",
+    rate:["Va más allá","Lo cumple","Casi lo logra","Todavía no","No está en el tablero"],
+    evLbl:"Lo que veo (señala algo específico)",
+    starters:["Puedo ver…","Esto funciona bien porque…","Para mejorarlo, prueba…"],
+    glow:"LO BUENO: algo que funciona muy bien", grow:"PARA MEJORAR: lo más útil para cambiar ahora",
+    outTitle:"Tu comentario", copy:"Copiar comentario", reset:"Empezar de nuevo", resetSure:"Haz clic otra vez para borrar todo",
+    prog:(n,m)=>n+" de "+m+" partes revisadas",
+    howto:"Al copiarlo, agrega un comentario en el tablero de tu compañero y pégalo ahí (Ctrl+V).",
+    copied:"Comentario copiado. Ahora pégalo en un comentario en el tablero de tu compañero.",
+    none:"Primero elige una calificación para al menos una parte.",
+    blocked:"No se pudo copiar. Selecciona el texto de arriba y cópialo a mano.",
+    foot:"Nada de lo que escribes aquí se guarda ni se envía a ningún lado. Copia tu comentario antes de cerrar esta página.",
+    empty:"Tu comentario aparecerá aquí mientras trabajas.",
+    head:"REVISIÓN DE UN COMPAÑERO", from:"De", forWho:"Para", glowW:"LO BUENO", growW:"PARA MEJORAR",
+    loadErr:"No se pudo cargar la rúbrica. Díselo a tu maestro."
+  }
+};
+const RK=["4","3","2","1","IE"], RCOL=["--l4","--l3","--l2","--l1","--lIE"];
+const STARTERS=[...I18N.en.starters,...I18N.es.starters].map(s=>s.trim());
+
+let lang="en", RUBS=[], cur=0, st=[], resetArmed=false;
+
+/* ---------- table parsing (tab or comma) ---------- */
+function parseTable(text){
+  text=String(text||"").replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+  const d=(text.split("\n")[0]||"").includes("\t")?"\t":",";
+  const rows=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; }
+      else cell+=ch;
+    } else if(ch==='"' && cell===""){ q=true; }
+    else if(ch===d){ row.push(cell); cell=""; }
+    else if(ch==="\n"){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else cell+=ch;
+  }
+  row.push(cell); rows.push(row);
+  return rows.filter(r=>r.some(c=>c.trim()!==""));
+}
+const ALIAS={label:"label",week:"label",project:"label",standard:"std",standards:"std",code:"std",standardcode:"std",
+  criterion:"name",criteria:"name",element:"name",trait:"name",skill:"name",category:"name",
+  exceeds:"4",exceedsstandard:"4",meets:"3",meetsstandard:"3",approaching:"2",approachingstandard:"2",below:"1",belowstandard:"1"};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,"");
+function parseRubric(text){
+  const rows=parseTable(text);
+  if(rows.length<2) return null;
+  const map={};
+  rows[0].forEach((hd,i)=>{
+    const n=norm(hd); let k=ALIAS[n];
+    if(!k){ const m=n.match(/^(?:level)?([1-4])(?:exceeds|meets|approaching|below)?(?:standard)?$/); if(m) k=m[1]; }
+    if(k && !(k in map)) map[k]=i;
+  });
+  if(!("name" in map)) return null;
+  const g=(r,k)=>(k in map)?String(r[map[k]]||"").trim():"";
+  const criteria=[];
+  rows.slice(1).forEach(r=>{
+    const name=g(r,"name"); if(!name) return;
+    criteria.push({std:g(r,"std"),name,lv:{"4":g(r,"4"),"3":g(r,"3"),"2":g(r,"2"),"1":g(r,"1")}});
+  });
+  return criteria.length?criteria:null;
+}
+async function getText(inline,url){
+  if(inline) return inline;
+  if(url){ const r=await fetch(url,{cache:"no-store"}); if(!r.ok) throw new Error("HTTP "+r.status); return await r.text(); }
+  return "";
+}
+async function loadRubrics(){
+  const out=[];
+  for(const r of (CFG.rubrics||[])){
+    try{
+      const en=parseRubric(await getText(r.tsv,r.csvUrl));
+      if(!en) continue;
+      let es=null;
+      try{ es=parseRubric(await getText(r.tsvEs,r.csvUrlEs)); }catch(e){}
+      if(es && es.length!==en.length) es=null;
+      out.push({id:r.id||String(out.length),name:r.name||"Rubric",nameEs:r.nameEs||r.name||"Rúbrica",en,es});
+    }catch(e){ console.warn("Rubric failed to load",r.name,e); }
+  }
+  return out;
+}
+
+/* ---------- state ---------- */
+function L(){ return I18N[lang]; }
+function criteria(){
+  const r=RUBS[cur]; if(!r) return [];
+  return (lang==="es" && r.es) ? r.es : r.en;
+}
+function resetState(){ st=criteria().map(()=>({r:-1,t:""})); $("glow").value=""; $("grow").value=""; }
+function dirty(){ return st.some(s=>s.r>=0||s.t.trim())||$("glow").value.trim()||$("grow").value.trim()||$("me").value.trim()||$("you").value.trim(); }
+
+/* ---------- rendering ---------- */
+function applyStatic(){
+  const l=L();
+  document.documentElement.lang=lang;
+  $("title").textContent=lang==="es"?CFG.titleEs:CFG.title;
+  document.title=$("title").textContent;
+  $("mark").textContent=CFG.mark||"T";
+  $("intro").textContent=l.intro;
+  $("projLbl").textContent=l.proj; $("meLbl").textContent=l.me; $("youLbl").textContent=l.you;
+  $("glowLbl").textContent=l.glow; $("growLbl").textContent=l.grow;
+  $("outTitle").textContent=l.outTitle; $("copy").textContent=l.copy;
+  $("reset").textContent=resetArmed?l.resetSure:l.reset;
+  $("howto").textContent=l.howto; $("foot").textContent=l.foot;
+  $("langEn").setAttribute("aria-pressed",String(lang==="en"));
+  $("langEs").setAttribute("aria-pressed",String(lang==="es"));
+  const sel=$("proj"); const keep=cur; sel.innerHTML="";
+  RUBS.forEach((r,i)=>{ const o=document.createElement("option"); o.value=i; o.textContent=lang==="es"?r.nameEs:r.name; sel.appendChild(o); });
+  sel.value=keep; $("projField").hidden=RUBS.length<2;
+}
+function el(tag,cls){ const e=document.createElement(tag); if(cls) e.className=cls; return e; }
+function buildCriteria(){
+  const box=$("criteria"); box.innerHTML="";
+  const l=L();
+  criteria().forEach((c,i)=>{
+    const card=el("div","crit"); card.dataset.i=i;
+    const head=el("div","chead");
+    if(CFG.showStandards && c.std){ const t=el("span","tag"); t.textContent=c.std; head.appendChild(t); }
+    const h=el("h3"); h.textContent=c.name; head.appendChild(h);
+    card.appendChild(head);
+    if(c.lv["3"]){
+      const tg=el("p","target"); const b=el("b"); b.textContent=l.target;
+      tg.append(b,document.createTextNode(c.lv["3"])); card.appendChild(tg);
+    }
+    const seg=el("div","seg"); seg.setAttribute("role","group"); seg.setAttribute("aria-label",c.name);
+    l.rate.forEach((name,k)=>{
+      const b=el("button"); b.type="button"; b.style.setProperty("--c","var("+RCOL[k]+")");
+      b.innerHTML='<span class="dot"></span><span></span>'; b.lastChild.textContent=name;
+      b.setAttribute("aria-pressed",String(st[i].r===k));
+      b.onclick=()=>{ st[i].r=(st[i].r===k?-1:k); paint(i); renderOut(); };
+      seg.appendChild(b);
+    });
+    card.appendChild(seg);
+    const lab=el("label","lbl"); lab.style.marginTop="12px"; lab.style.marginBottom="0"; lab.textContent=l.evLbl; lab.htmlFor="ev"+i;
+    const ta=el("textarea"); ta.id="ev"+i; ta.value=st[i].t;
+    ta.oninput=()=>{ st[i].t=ta.value; renderOut(); };
+    card.append(lab,ta);
+    const chips=el("div","chips");
+    l.starters.forEach(s=>{
+      const b=el("button","chip"); b.type="button"; b.textContent=s;
+      b.onclick=()=>{ ta.value+=(ta.value&&!/\s$/.test(ta.value)?" ":"")+s+" "; st[i].t=ta.value; ta.focus(); renderOut(); };
+      chips.appendChild(b);
+    });
+    card.appendChild(chips);
+    if(c.lv["4"]||c.lv["2"]||c.lv["1"]){
+      const det=el("details"); const sm=el("summary"); sm.textContent=l.seeLevels; det.appendChild(sm);
+      const list=el("div","lvlist");
+      [["4",0],["3",1],["2",2],["1",3]].forEach(([k,ri])=>{
+        if(!c.lv[k]) return;
+        const r=el("div"); r.style.setProperty("--c","var("+RCOL[ri]+")");
+        const b=el("b"); b.textContent=l.rate[ri]; const s=el("span"); s.textContent=c.lv[k];
+        r.append(b,s); list.appendChild(r);
+      });
+      det.appendChild(list); card.appendChild(det);
+    }
+    box.appendChild(card);
+    paint(i);
+  });
+}
+function paint(i){
+  const card=document.querySelector('.crit[data-i="'+i+'"]'); if(!card) return;
+  const btns=card.querySelectorAll(".seg button");
+  btns.forEach((b,k)=>b.setAttribute("aria-pressed",String(st[i].r===k)));
+  card.style.setProperty("--lc", st[i].r>=0?"var("+RCOL[st[i].r]+")":"var(--line)");
+}
+function commentText(){
+  const l=L(), r=RUBS[cur]; if(!r) return "";
+  const lines=[];
+  lines.push(l.head+" · "+(lang==="es"?r.nameEs:r.name));
+  const me=$("me").value.trim(), you=$("you").value.trim();
+  const who=[]; if(me) who.push(l.from+": "+me); if(you) who.push(l.forWho+": "+you);
+  if(who.length) lines.push(who.join("   "));
+  const blocks=[];
+  criteria().forEach((c,i)=>{
+    const s=st[i]; if(s.r<0) return;
+    let b=((CFG.showStandards&&c.std)?c.std+" · ":"")+c.name+": "+l.rate[s.r];
+    const tx=s.t.trim();
+    if(tx && !STARTERS.includes(tx)) b+="\n"+tx;
+    blocks.push(b);
+  });
+  const glow=$("glow").value.trim(), grow=$("grow").value.trim();
+  if(glow) blocks.push(l.glowW+": "+glow);
+  if(grow) blocks.push(l.growW+": "+grow);
+  return lines.join("\n")+(blocks.length?"\n\n"+blocks.join("\n\n"):"");
+}
+function renderOut(){
+  const l=L(), n=st.filter(s=>s.r>=0).length, m=st.length;
+  const any=n||$("glow").value.trim()||$("grow").value.trim();
+  $("out").textContent=any?commentText():l.empty;
+  $("prog").textContent=m?l.prog(n,m):"";
+  $("warn").hidden=true;
+}
+
+/* ---------- actions ---------- */
+const toast=$("toast"); let tt;
+function say(m){ toast.textContent=m; toast.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>toast.classList.remove("on"),3200); }
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
+    let ok=false; try{ ok=document.execCommand("copy"); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+$("copy").onclick=async()=>{
+  const l=L();
+  if(!st.some(s=>s.r>=0)){ const w=$("warn"); w.hidden=false; w.textContent=l.none; return; }
+  const ok=await copyText(commentText());
+  if(ok) say(l.copied); else { const w=$("warn"); w.hidden=false; w.textContent=l.blocked; }
+};
+$("reset").onclick=()=>{
+  const l=L();
+  if(!resetArmed){ resetArmed=true; $("reset").textContent=l.resetSure; setTimeout(()=>{ resetArmed=false; $("reset").textContent=L().reset; },3500); return; }
+  resetArmed=false; $("reset").textContent=l.reset;
+  $("me").value=""; $("you").value="";
+  resetState(); buildCriteria(); renderOut(); window.scrollTo({top:0,behavior:"smooth"});
+};
+function setLang(x){ lang=x; applyStatic(); buildCriteria(); renderOut(); }
+$("langEn").onclick=()=>setLang("en");
+$("langEs").onclick=()=>setLang("es");
+$("proj").onchange=()=>{ cur=+$("proj").value; resetState(); buildCriteria(); renderOut(); };
+["me","you","glow","grow"].forEach(id=>$(id).addEventListener("input",renderOut));
+window.addEventListener("beforeunload",e=>{ if(dirty()){ e.preventDefault(); e.returnValue=""; } });
+
+/* ---------- start ---------- */
+(async function(){
+  const qp=new URLSearchParams(location.search);
+  lang=(qp.get("lang")||CFG.defaultLanguage||"en")==="es"?"es":"en";
+  RUBS=await loadRubrics();
+  if(!RUBS.length){ applyStatic(); const e=$("loadErr"); e.hidden=false; e.textContent=I18N.en.loadErr+" / "+I18N.es.loadErr; renderOut(); return; }
+  const want=qp.get("rubric"); const idx=RUBS.findIndex(r=>r.id===want); cur=idx>=0?idx:0;
+  applyStatic(); resetState(); buildCriteria(); renderOut();
+})();
+</script>
+</body>
+</html>
